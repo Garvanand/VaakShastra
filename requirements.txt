@@ -1,0 +1,45 @@
+# VaakShastra - requirements.txt
+# Pin major+minor versions for reproducibility on a 4GB VPS.
+
+# Web Framework
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+python-multipart==0.0.19
+
+# LLM / Agent Orchestration
+langgraph==0.2.60
+langchain-core==0.3.28
+anthropic==0.42.0
+groq==0.13.0
+
+# Data Validation
+pydantic==2.10.3
+pydantic-settings==2.7.1
+
+# HTTP Client
+httpx==0.28.1
+
+# Resilience & Logging
+tenacity==9.0.0
+loguru==0.7.3
+
+# Rate Limiting
+slowapi==0.1.9
+
+# Audio Processing
+pydub==0.25.1
+
+# Web Scraping (gov APIs)
+beautifulsoup4==4.12.3
+lxml==5.3.0
+
+# Database & Cache
+redis[hiredis]==5.2.1
+asyncpg==0.30.0
+
+# Scheduling (macro evaluation, lightweight Celery alternative)
+apscheduler==3.10.4
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.24.0

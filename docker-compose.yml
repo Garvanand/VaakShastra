@@ -1,0 +1,96 @@
+# ══════════════════════════════════════════════════════════════════
+# VaakShastra — Full Stack Docker Compose
+#
+# Services:
+#   vaakshastra  — FastAPI app (webhook + pipeline)
+#   redis        — Cache, cost ledger, rate limiting
+#   postgres     — Macro storage, user profiles
+#
+# Designed for 4GB RAM VPS:
+#   vaakshastra: ~512MB
+#   redis:       ~128MB
+#   postgres:    ~256MB
+#   overhead:    ~256MB
+#   free:        ~2.8GB for OS + spikes
+# ══════════════════════════════════════════════════════════════════
+
+services:
+  vaakshastra:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: vaakshastra-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DATABASE_URL=postgresql+asyncpg://vaakshastra:vaakshastra@postgres:5432/vaakshastra
+    volumes:
+      - audio_temp:/tmp/vaakshastra_audio
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.5"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: vaakshastra-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --maxmemory 128mb --maxmemory-policy allkeys-lru --save 60 1
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.25"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: vaakshastra-postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: vaakshastra
+      POSTGRES_PASSWORD: vaakshastra
+      POSTGRES_DB: vaakshastra
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: "0.25"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vaakshastra"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+volumes:
+  audio_temp:
+  redis_data:
+  postgres_data:
